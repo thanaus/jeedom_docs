@@ -32,7 +32,7 @@ jobs:
   sync:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Copy plugin docs
         env:
@@ -44,15 +44,27 @@ jobs:
             exit 1
           fi
           src_root="$(mktemp -d)"
+          failed=""
           for p in $PLUGINS; do
             echo "::group::$p"
             url="https://x-access-token:${TOKEN}@github.com/${OWNER}/${p}.git"
-            if ! git ls-remote --exit-code --heads "$url" "$SOURCE_BRANCH" >/dev/null; then
-              echo "::warning::$p: repository not accessible or no $SOURCE_BRANCH branch, skipped"
+            # Run outside the checkout: actions/checkout stores a GITHUB_TOKEN
+            # auth header in the repo's git config, which would override the PAT.
+            # ls-remote --exit-code: 0 = branch found, 2 = no such branch,
+            # anything else = repository not accessible (token, permissions...).
+            rc=0
+            git -C "$src_root" ls-remote --exit-code --heads "$url" "$SOURCE_BRANCH" >/dev/null || rc=$?
+            if [ "$rc" -eq 2 ]; then
+              echo "::warning::$p: no $SOURCE_BRANCH branch, skipped"
+              echo "::endgroup::"
+              continue
+            elif [ "$rc" -ne 0 ]; then
+              echo "::error::$p: repository not accessible (check PLUGINS_READ_TOKEN), skipped"
+              failed="$failed $p"
               echo "::endgroup::"
               continue
             fi
-            git clone --quiet --depth 1 --branch "$SOURCE_BRANCH" --filter=blob:none --sparse \
+            git -C "$src_root" clone --quiet --depth 1 --branch "$SOURCE_BRANCH" --filter=blob:none --sparse \
               "$url" "$src_root/$p"
             git -C "$src_root/$p" sparse-checkout set docs
             src="$src_root/$p/docs"
@@ -72,6 +84,8 @@ jobs:
             fi
             echo "::endgroup::"
           done
+          # Reported by the last step, so the other plugins still get synced.
+          echo "SYNC_FAILED=${failed# }" >> "$GITHUB_ENV"
 
       - name: Summary and commit
         env:
@@ -100,3 +114,10 @@ jobs:
           git commit -q -m "docs: sync ${changed} from ${SOURCE_BRANCH}"
           git push origin HEAD:master
           echo "Committed and pushed: ${changed}" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Fail on inaccessible repositories
+        if: env.SYNC_FAILED != ''
+        run: |
+          echo "::error::Repositories not accessible: $SYNC_FAILED"
+          echo "**Repositories not accessible:** $SYNC_FAILED (check PLUGINS_READ_TOKEN)" >> "$GITHUB_STEP_SUMMARY"
+          exit 1

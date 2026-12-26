@@ -1,0 +1,102 @@
+name: sync-plugin-docs
+
+# Copies each plugin's documentation (docs/fr_FR and docs/images from its
+# repository, branch SOURCE_BRANCH) to plugins/<id>/ on this site.
+# The plugin repository is the source of truth: do not edit
+# plugins/<id>/fr_FR by hand for a plugin listed in PLUGINS, it would be
+# overwritten.
+
+on:
+  schedule:
+    - cron: "0 5 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Compare only, do not commit"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-plugin-docs
+  cancel-in-progress: false
+
+env:
+  PLUGINS: "hyundaikiapro roborockpro"
+  SOURCE_BRANCH: beta
+  OWNER: thanaus
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Copy plugin docs
+        env:
+          TOKEN: ${{ secrets.PLUGINS_READ_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "$TOKEN" ]; then
+            echo "::error::Missing secret PLUGINS_READ_TOKEN"
+            exit 1
+          fi
+          src_root="$(mktemp -d)"
+          for p in $PLUGINS; do
+            echo "::group::$p"
+            url="https://x-access-token:${TOKEN}@github.com/${OWNER}/${p}.git"
+            if ! git ls-remote --exit-code --heads "$url" "$SOURCE_BRANCH" >/dev/null; then
+              echo "::warning::$p: repository not accessible or no $SOURCE_BRANCH branch, skipped"
+              echo "::endgroup::"
+              continue
+            fi
+            git clone --quiet --depth 1 --branch "$SOURCE_BRANCH" --filter=blob:none --sparse \
+              "$url" "$src_root/$p"
+            git -C "$src_root/$p" sparse-checkout set docs
+            src="$src_root/$p/docs"
+            if [ ! -d "$src/fr_FR" ]; then
+              echo "::warning::$p: no docs/fr_FR on $SOURCE_BRANCH, skipped"
+              echo "::endgroup::"
+              continue
+            fi
+            mkdir -p "plugins/$p/fr_FR"
+            rsync -a --delete "$src/fr_FR/" "plugins/$p/fr_FR/"
+            if [ -d "$src/images" ]; then
+              mkdir -p "plugins/$p/images"
+              rsync -a --delete "$src/images/" "plugins/$p/images/"
+            fi
+            if [ ! -f "plugins/$p/index.html" ]; then
+              printf "<script>\nwindow.location.href = 'fr_FR/';\n</script>\n" > "plugins/$p/index.html"
+            fi
+            echo "::endgroup::"
+          done
+
+      - name: Summary and commit
+        env:
+          DRY_RUN: ${{ inputs.dry_run || 'false' }}
+        run: |
+          set -euo pipefail
+          git add -A plugins
+          if git diff --cached --quiet; then
+            echo "No differences with the plugin docs." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          changed="$(git diff --cached --name-only plugins | cut -d/ -f2 | sort -u | tr '\n' ' ' | sed 's/ $//')"
+          {
+            echo "### Differences ($SOURCE_BRANCH → site)"
+            echo
+            echo '```'
+            git diff --cached --stat plugins
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$DRY_RUN" = "true" ]; then
+            echo "Dry run: nothing committed." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -q -m "docs: sync ${changed} from ${SOURCE_BRANCH}"
+          git push origin HEAD:master
+          echo "Committed and pushed: ${changed}" >> "$GITHUB_STEP_SUMMARY"

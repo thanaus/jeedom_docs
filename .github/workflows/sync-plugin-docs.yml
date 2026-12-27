@@ -24,7 +24,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  PLUGINS: "hyundaikiapro roborockpro"
+  PLUGINS: "hyundaikiapro roborockpro siapro"
   SOURCE_BRANCH: beta
   OWNER: thanaus
 

@@ -79,7 +79,9 @@ installées automatiquement ; cette étape peut prendre jusqu'à une minute.
 Depuis la page de configuration du plugin, renseignez :
 
 - l'**adresse e-mail** de votre compte constructeur ;
-- le **mot de passe** de votre compte.
+- le **mot de passe** de votre compte ;
+- le **code PIN** de l'application Kia Connect / Hyundai Bluelink (facultatif, mais
+  nécessaire pour certaines actions, voir [Code PIN](#code-pin)).
 
 Vous pouvez également modifier le port utilisé par le démon du plugin, mais il n'est
 recommandé de le faire qu'en cas de conflit avec un autre service.
@@ -115,8 +117,9 @@ visible au survol), modèle, motorisation et date d'immatriculation.
 | Hyundai Tucson PHEV   | Hybride rechargeable (PHEV)      | Europe |
 
 D'autres véhicules peuvent fonctionner : les commandes créées dépendent de la
-motorisation du véhicule, complétées par des commandes propres à certains modèles
-(par exemple les fenêtres du Tucson). Pour une motorisation sans commandes dédiées (hybride,
+motorisation du véhicule, complétées par des commandes liées au protocole de
+communication de la voiture (par exemple **Branché sur**) et par des commandes propres
+à certains modèles (par exemple les fenêtres du Tucson). Pour une motorisation sans commandes dédiées (hybride,
 thermique...), seules les commandes communes sont créées et un avertissement est
 écrit dans les logs du plugin.
 
@@ -185,7 +188,7 @@ En plus des commandes communes :
 | Carburant bas             | Info             |       | 1 si le niveau de carburant est bas                  |
 | En charge                 | Info             |       | 1 si la charge est en cours                          |
 | Branché                   | Info             |       | Câble de charge branché                              |
-| Branché sur               | Info             |       | Non branché, Charge rapide (DC) ou Prise domestique / AC |
+| Branché sur               | Info             |       | Non branché, Charge rapide (DC) ou Prise domestique / AC (selon le protocole, voir ci-dessous) |
 | Temps de charge restant   | Info             | min   | Durée estimée de la charge en cours                  |
 | Temps de charge sur prise domestique | Info  | min   | Durée estimée d'une charge sur prise domestique      |
 | Temps de charge sur borne | Info             | min   | Durée estimée d'une charge sur borne AC              |
@@ -217,6 +220,11 @@ les autres véhicules hybrides rechargeables.
 La commande **Branché sur** indique le type de prise utilisé : *Prise domestique / AC*,
 *Charge rapide (DC)* ou *Non branché*.
 
+Cette commande n'existe que sur les véhicules qui utilisent l'ancien protocole de
+communication (par exemple le Kia e-Niro). Les véhicules plus récents, qui utilisent le
+protocole CCS2, ne remontent que l'état branché / non branché : ils n'ont pas cette
+commande, la commande **Branché** suffit.
+
 Le type de prise n'est remonté par le cloud que lorsque la voiture est interrogée en
 direct (après une action ou la commande **Rafraîchir**). Les mises à jour toutes les
 5 minutes indiquent seulement si le véhicule est branché : la commande conserve alors le
@@ -233,11 +241,31 @@ encore identifié : n'hésitez pas à le signaler sur community.
   dès la fin de l'action. En cas d'échec, une alerte est affichée dans Jeedom.
 - Les actions sont exécutées l'une après l'autre : si vous en lancez plusieurs à la
   suite, elles sont mises en file d'attente.
+- Les **limites de charge AC / DC** sont un réglage enregistré directement par le cloud :
+  le plugin n'attend pas de confirmation de la voiture et met à jour son état dès que
+  le cloud a accepté la demande.
 - Le curseur **Température climatisation** ne contacte pas la voiture : il mémorise
   la température qui sera utilisée au prochain démarrage de la climatisation.
 - Chaque réveil de la voiture (action ou **Rafraîchir**) sollicite sa batterie 12V et
   compte dans le quota d'appels journalier du constructeur : évitez de l'utiliser à
   intervalle rapproché dans un scénario.
+
+## Code PIN
+
+Certaines actions demandent le code PIN de l'application constructeur. Sans code PIN
+(ou avec un code erroné), elles échouent avec l'alerte *PIN verification failed*.
+
+| Action                                   | Ancien protocole (ex. Kia e-Niro) | Protocole CCS2 (véhicules récents) |
+|------------------------------------------|-----------------------------------|------------------------------------|
+| Démarrer / arrêter la charge             | Sans PIN                          | PIN requis                         |
+| Verrouiller / déverrouiller              | Sans PIN                          | PIN requis                         |
+| Démarrer / arrêter la climatisation      | Sans PIN                          | PIN requis                         |
+| Fermer / ouvrir / entrouvrir les fenêtres | PIN requis                        | PIN requis                         |
+| Limites de charge AC / DC                | Sans PIN                          | Sans PIN                           |
+| Rafraîchir                               | Sans PIN                          | Sans PIN                           |
+
+Après avoir saisi ou modifié le code PIN, redémarrez le démon pour qu'il soit pris en
+compte.
 
 # Changelog
 

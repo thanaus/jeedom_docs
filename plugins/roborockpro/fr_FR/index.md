@@ -26,6 +26,41 @@ famille de modèles.
 La connexion à votre compte se fait de façon sécurisée par e-mail et code de
 confirmation : aucun mot de passe n'est demandé ni stocké par le plugin.
 
+# Avertissement
+
+Ce plugin est un développement indépendant. Il n'est ni officiel, ni approuvé, ni
+soutenu par Roborock. Les noms et marques cités appartiennent à leurs propriétaires
+respectifs et ne sont utilisés que pour désigner les robots compatibles.
+
+Le plugin communique avec les robots et les services en ligne du constructeur au moyen
+de la librairie open source tierce
+[python-roborock](https://github.com/Python-roborock/python-roborock), développée et
+maintenue par une communauté indépendante de l'auteur du plugin. Cette librairie
+exploite une interface de communication non documentée et non publique du
+constructeur.
+
+En conséquence :
+
+- le constructeur peut à tout moment, sans préavis, modifier, restreindre ou arrêter
+  cette interface, ses conditions d'accès ou les fonctionnalités proposées pour un
+  robot ; tout ou partie du plugin peut alors cesser de fonctionner ;
+- le rétablissement du fonctionnement dépend en premier lieu de l'adaptation de la
+  librairie tierce ; l'auteur s'efforcera de mettre à jour le plugin dans un délai
+  raisonnable, sans pouvoir garantir ni délai ni résultat ;
+- les fonctionnalités disponibles dépendent du modèle et du firmware du robot ; la
+  présence d'une commande dans le plugin ne garantit pas que le robot l'accepte ;
+- les commandes envoyées au robot (démarrage, nettoyage, retour à la base...) le sont
+  sous la seule responsabilité de l'utilisateur, qui doit s'assurer qu'elles sont sans
+  danger dans la situation du robot.
+
+Le plugin est fourni en l'état. Dans les limites autorisées par la loi applicable,
+l'auteur ne saurait être tenu responsable d'une indisponibilité ou d'un
+dysfonctionnement du plugin résultant d'une modification ou d'une interruption des
+services du constructeur ou de la librairie tierce, ni des dommages indirects liés à
+l'utilisation du plugin. L'achat du plugin donne accès à ses fonctionnalités telles
+qu'elles existent au moment de l'achat, sans garantie de compatibilité future avec les
+services du constructeur.
+
 # Robots testés
 
 Le plugin est conçu pour fonctionner avec l'ensemble des robots Roborock connectés au
@@ -44,6 +79,9 @@ cloud, mais les modèles suivants ont été officiellement testés :
 | Roborock S7 Max Ultra  | `roborock.vacuum.a65`  |
 | Roborock S7            | `roborock.vacuum.a15`  |
 | Roborock Qrevo S       | `roborock.vacuum.a104`  |
+| Roborock Qrevo Curv Series | `roborock.vacuum.a159`  |
+| Roborock Saros 10R     | `roborock.vacuum.a144`  |
+| Roborock Qrevo Curv 2 Pro | `roborock.vacuum.a226`  |
 | Roborock Q10 X5+       | `roborock.vacuum.ss09`  |
 
 > **Remarque**
@@ -97,89 +135,113 @@ Les commandes créées pour un robot dépendent de sa famille de modèle : certa
 informations et actions sont communes à tous les robots, d'autres ne sont disponibles
 que sur les modèles qui les supportent réellement.
 
-## Commun à tous les robots
+## Commandes communes (tous les robots)
 
-- État de connexion du robot (en ligne/hors ligne)
-- État courant (en charge, en nettoyage, en pause, arrêté...)
-- Erreur éventuelle en cours
-- Niveau de batterie
-- Démarrer
-- Arrêter
-- Retour à la base
+| Commande         | Type   | Unité | Description                                               |
+|------------------|--------|-------|-----------------------------------------------------------|
+| En ligne         | Info   |       | 1 si le robot est connecté                                |
+| État             | Info   |       | État courant (en charge, en nettoyage, en pause, arrêté...) |
+| Erreur           | Info   |       | Erreur éventuelle en cours                                |
+| Batterie         | Info   | %     | Niveau de la batterie                                     |
+| Démarrer         | Action |       | Démarre le nettoyage                                      |
+| Arrêter          | Action |       | Arrête le nettoyage                                       |
+| Retour à la base | Action |       | Renvoie le robot à sa base                                |
 
-## Robots de génération classique (protocole V1)
+## Robots avec station complète (protocole V1)
 
-C'est la famille la plus répandue (aspirateurs et laveurs Roborock connectés en
-Wi-Fi/cloud classique). En plus des commandes communes :
+Roborock Qrevo Master, Qrevo Curv, Qrevo Pro, Qrevo S, Qrevo Curv Series, Qrevo Curv 2
+Pro, Qrevo Edge 3 Pro, S7 Max Ultra, S8 Pro Ultra, Saros 20 et Saros 10R.
+
+En plus des commandes communes :
+
+| Commande                        | Type            | Unité | Description                                                    |
+|---------------------------------|-----------------|-------|----------------------------------------------------------------|
+| Progression du nettoyage        | Info            | %     | Avancement du nettoyage en cours                               |
+| État du dock                    | Info            |       | État de la station                                             |
+| Erreur du dock                  | Info            |       | Erreur éventuelle de la station                                |
+| Réservoir d'eau sale            | Info            |       | État du réservoir d'eau sale de la station                     |
+| Réservoir d'eau propre          | Info            |       | État du réservoir d'eau propre de la station                   |
+| Sac à poussière du dock         | Info            |       | État du sac à poussière de la station                          |
+| Brosse principale               | Info            | %     | Durée de vie restante de la brosse principale                  |
+| Brosse latérale                 | Info            | %     | Durée de vie restante de la brosse latérale                    |
+| Filtre                          | Info            | %     | Durée de vie restante du filtre                                |
+| Capteurs                        | Info            | %     | Temps restant avant le prochain nettoyage des capteurs         |
+| Bac de nettoyage                | Info            | %     | Temps restant avant le prochain nettoyage du bac de la station |
+| Pause                           | Action          |       | Met le nettoyage en pause                                      |
+| Localiser                       | Action          |       | Le robot émet un son pour être retrouvé                        |
+| Mode de nettoyage               | Action (liste)  |       | Modes supportés par le robot (Aspirer, Laver, Perso...), récupérés à la synchronisation |
+| Puissance d'aspiration          | Action (liste)  |       | Puissances supportées par le robot, récupérées à la synchronisation |
+| Quantité d'eau                  | Action (liste)  |       | Quantités d'eau supportées par le robot, récupérées à la synchronisation |
+| Nettoyer la pièce               | Action (liste)  |       | Nettoie la pièce choisie ; pièces issues de la carte du compte Roborock |
+| Routine                         | Action (liste)  |       | Exécute une routine enregistrée sur le compte Roborock         |
+| Mode de nettoyage actuel        | Info (masquée)  |       | Valeur courante affichée dans la liste *Mode de nettoyage*     |
+| Puissance d'aspiration actuelle | Info (masquée)  |       | Valeur courante affichée dans la liste *Puissance d'aspiration* |
+| Quantité d'eau actuelle         | Info (masquée)  |       | Valeur courante affichée dans la liste *Quantité d'eau*        |
+
+## Robots avec dock simple (protocole V1)
+
+Roborock S7, S7 MaxV et S8.
+
+En plus des commandes communes :
+
+| Commande                        | Type            | Unité | Description                                                    |
+|---------------------------------|-----------------|-------|----------------------------------------------------------------|
+| Progression du nettoyage        | Info            | %     | Avancement du nettoyage en cours                               |
+| État du dock                    | Info            |       | État du dock                                                   |
+| Erreur du dock                  | Info            |       | Erreur éventuelle du dock                                      |
+| Brosse principale               | Info            | %     | Durée de vie restante de la brosse principale                  |
+| Brosse latérale                 | Info            | %     | Durée de vie restante de la brosse latérale                    |
+| Filtre                          | Info            | %     | Durée de vie restante du filtre                                |
+| Capteurs                        | Info            | %     | Temps restant avant le prochain nettoyage des capteurs         |
+| Bac de nettoyage                | Info            | %     | S7 MaxV uniquement : temps restant avant le prochain nettoyage du bac |
+| Pause                           | Action          |       | Met le nettoyage en pause                                      |
+| Localiser                       | Action          |       | Le robot émet un son pour être retrouvé                        |
+| Mode de nettoyage               | Action (liste)  |       | Modes supportés par le robot, récupérés à la synchronisation   |
+| Puissance d'aspiration          | Action (liste)  |       | Puissances supportées par le robot, récupérées à la synchronisation |
+| Quantité d'eau                  | Action (liste)  |       | Quantités d'eau supportées par le robot, récupérées à la synchronisation |
+| Nettoyer la pièce               | Action (liste)  |       | Nettoie la pièce choisie ; pièces issues de la carte du compte Roborock |
+| Routine                         | Action (liste)  |       | Exécute une routine enregistrée sur le compte Roborock         |
+| Mode de nettoyage actuel        | Info (masquée)  |       | Valeur courante affichée dans la liste *Mode de nettoyage*     |
+| Puissance d'aspiration actuelle | Info (masquée)  |       | Valeur courante affichée dans la liste *Puissance d'aspiration* |
+| Quantité d'eau actuelle         | Info (masquée)  |       | Valeur courante affichée dans la liste *Quantité d'eau*        |
+
+## Robots Q10 (protocole B01)
+
+Roborock Q10 X5+. Ces robots utilisent un protocole de communication différent des
+modèles classiques ; seul un socle de fonctionnalités de base est actuellement supporté.
+
+En plus des commandes communes :
+
+| Commande                        | Type            | Unité | Description                                                    |
+|---------------------------------|-----------------|-------|----------------------------------------------------------------|
+| Progression du nettoyage        | Info            | %     | Avancement du nettoyage en cours                               |
+| Brosse principale               | Info            | %     | Durée de vie restante de la brosse principale                  |
+| Brosse latérale                 | Info            | %     | Durée de vie restante de la brosse latérale                    |
+| Filtre                          | Info            | %     | Durée de vie restante du filtre                                |
+| Capteurs                        | Info            | %     | Temps restant avant le prochain nettoyage des capteurs         |
+| Pause                           | Action          |       | Met le nettoyage en pause                                      |
+| Reprendre                       | Action          |       | Reprend le nettoyage mis en pause (distinct de *Démarrer*)     |
+| Mode de nettoyage               | Action (liste)  |       | Aspirer & Laver, Aspirer, Laver, Perso                         |
+| Puissance d'aspiration          | Action (liste)  |       | Désactivé, Silencieux, Équilibré, Turbo, Max, Max+             |
+| Quantité d'eau                  | Action (liste)  |       | Désactivé, Faible, Moyen, Élevé                                |
+| Mode de nettoyage actuel        | Info (masquée)  |       | Valeur courante affichée dans la liste *Mode de nettoyage*     |
+| Puissance d'aspiration actuelle | Info (masquée)  |       | Valeur courante affichée dans la liste *Puissance d'aspiration* |
+| Quantité d'eau actuelle         | Info (masquée)  |       | Valeur courante affichée dans la liste *Quantité d'eau*        |
+
+Non disponibles pour l'instant sur cette famille : nettoyage d'une pièce spécifique,
+localisation, exécution de routines, informations détaillées du dock (état/erreur du
+dock, réservoirs d'eau).
+
+## Autres robots
 
 > **Remarque**
 >
 > Un modèle V1 pas encore explicitement reconnu par le plugin ne dispose, en
 > attendant, que des commandes communes à tous les robots.
 
-**Informations**
-
-- Progression du nettoyage en cours
-- Suivi des consommables : brosse principale, brosse latérale, filtre, capteurs
-
-**Actions**
-
-- Mettre en pause
-- Localiser (le robot émet un son)
-- Exécuter une routine enregistrée sur le compte Roborock
-
-**Sélections** (valeurs proposées automatiquement selon les capacités réelles du robot)
-
-- Mode de nettoyage
-- Puissance d'aspiration
-- Quantité d'eau (pour les modèles avec fonction lavage)
-- Nettoyage d'une pièce spécifique (liste des pièces provenant automatiquement de la
-  carte enregistrée sur votre compte Roborock)
-
-Sur les modèles disposant d'un dock (charge simple ou station complète, par ex.
-Roborock S8), des informations supplémentaires sont remontées :
-
-- État du dock, erreur du dock
-
-Sur les modèles dont le dock est une station complète avec auto-vidage et/ou lavage
-automatique (par ex. Roborock Qrevo Curv), des informations supplémentaires encore sont
-remontées :
-
-- État du réservoir d'eau sale, état du réservoir d'eau propre
-- État du sac à poussière du dock
-- Suivi du bac de nettoyage (consommable additionnel)
-
-## Robots Q10 (protocole B01, ex. Roborock Q10 X5+)
-
-Ces robots utilisent un protocole de communication différent des modèles classiques ;
-seul un socle de fonctionnalités de base est actuellement supporté. En plus des
-commandes communes :
-
-**Informations**
-
-- Progression du nettoyage en cours
-- Suivi des consommables : brosse principale, brosse latérale, filtre, capteurs
-
-**Actions**
-
-- Mettre en pause
-- Reprendre (action distincte du démarrage, propre à ce protocole)
-
-**Sélections** (valeurs fixes propres à ce modèle)
-
-- Mode de nettoyage
-- Puissance d'aspiration
-- Quantité d'eau
-
-Non disponibles pour l'instant sur cette famille : nettoyage d'une pièce spécifique,
-localisation, exécution de routines, informations détaillées du dock (état/erreur du
-dock, réservoirs d'eau).
-
-## Autres robots B01 (Q7 et suivants)
-
-La détection de ces modèles est en place, mais leur pilotage n'est pas encore
-implémenté : toute commande envoyée à ce type de robot échoue avec un message
-explicite indiquant que la série n'est pas encore supportée.
+Pour les autres robots B01 (Q7 et suivants), la détection est en place, mais leur
+pilotage n'est pas encore implémenté : toute commande envoyée à ce type de robot
+échoue avec un message explicite indiquant que la série n'est pas encore supportée.
 
 # Fréquence de mise à jour
 
@@ -200,6 +262,8 @@ ligne), une alerte s'affiche dans Jeedom en indiquant le robot concerné.
 # Changelog
 
 [Voir le changelog](./changelog)
+
+[Voir le changelog beta](./changelog_beta)
 
 # Support
 

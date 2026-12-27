@@ -17,6 +17,9 @@ description: Changelog beta du plugin Hyundai - Kia Connect Pro
 - EV et PHEV : temps de charge estimés sur prise domestique, sur borne et en charge rapide
 - EV et PHEV : heures de début et de fin des heures creuses
 - EV et PHEV : type de branchement (*Branché sur*), conservé entre deux interrogations de la voiture
+- Correction : fausse alerte *UNKNOWN* lors du réglage des limites de charge, et mise à jour de l'état relancée tant que la voiture est occupée (*Duplicate request*)
+- Configuration : code PIN de l'application, nécessaire pour certaines actions (fenêtres, et la plupart des actions sur les véhicules CCS2)
+- Commandes liées au protocole de communication de la voiture : *Branché sur* créée uniquement pour les véhicules utilisant l'ancien protocole (non CCS2)
 - Documentation : véhicules testés, liste des commandes par véhicule, type de branchement et limite de la climatisation des PHEV en hiver
 - Documentation : avertissement sur la dépendance à une librairie tierce et aux services du constructeur
 

@@ -107,7 +107,7 @@ programmation...) sont généralement envoyés sans secteur ou en secteur 0 et m
 donc à jour l'équipement Centrale.
 
 Les détecteurs et les utilisateurs ne sont pas des équipements : leur numéro est
-indiqué dans la commande **Adresse** de l'équipement qui reçoit l'événement.
+indiqué dans la commande **Message** de l'équipement qui reçoit l'événement.
 
 Tous les comptes sont acceptés : une deuxième centrale configurée vers le même port
 crée ses propres équipements.
@@ -120,16 +120,17 @@ sont acquittés mais ne mettent à jour aucun équipement.
 # Commandes
 
 Tous les équipements ont les mêmes commandes. Elles sont mises à jour à chaque
-événement reçu par l'équipement et contiennent les valeurs du dernier événement.
+événement reçu par l'équipement et contiennent les valeurs du dernier événement, sauf
+**État**, qui suit les règles décrites ci-dessous.
 
 | Commande    | Type          | Historisée | Description                                                                 |
 |-------------|---------------|------------|-----------------------------------------------------------------------------|
-| État        | Info (texte)  | Oui        | État de l'alarme : *Armé*, *Armé nuit*, *Désarmé* ou *Déclenché*            |
+| État        | Info (texte)  | Oui        | État de l'alarme : *Armé*, *Armé nuit*, *Armé partiel* (Centrale uniquement), *Désarmé* ou *Déclenché* |
 | Code        | Info (texte)  | Oui        | Code SIA de l'événement, sur 2 lettres (`BA`, `CL`, `OP`, `RP`...)           |
 | Description | Info (texte)  | Non        | Description du code SIA, en anglais                                          |
 | Type        | Info (texte)  | Non        | Type d'événement du code SIA, en anglais                                     |
-| Concerne    | Info (texte)  | Non        | Ce que désigne l'adresse : *N° de zone*, *N° d'utilisateur*, *Non utilisé*... |
-| Adresse     | Info (texte)  | Non        | Numéro qui suit le code dans le message : zone, utilisateur...              |
+| Type de message | Info (texte) | Non      | Ce que désigne le message : *N° de zone*, *N° d'utilisateur*, *Non utilisé*... |
+| Message     | Info (texte)  | Non        | Valeur qui suit le code dans la trame SIA : zone, utilisateur...             |
 
 ## État
 
@@ -143,9 +144,29 @@ L'état est déduit du code SIA reçu :
 | `BA` `HA` `JA` `PA` `TA`                   | Déclenché   |
 | `BR` (fin d'alarme intrusion)              | état précédant le déclenchement |
 
-Les autres codes (test, défaut, batterie faible...) ne modifient pas l'état. Un
-changement d'état reçu sur la Centrale (sans secteur ou en secteur 0) est appliqué à
-la Centrale et à tous les secteurs du même compte.
+Les autres codes (test, défaut, batterie faible...) ne modifient pas l'état.
+
+Le code `BR` n'est pris en compte que si l'équipement est en *Déclenché* : il revient
+alors à l'état qu'il avait avant le déclenchement. Sinon, il est ignoré.
+
+Un changement d'état reçu sur la Centrale (sans secteur ou en secteur 0) est appliqué à
+la Centrale et à tous les secteurs du même compte. Pour un `BR`, chaque équipement
+revient à son propre état précédent.
+
+Un changement d'état reçu sur un Secteur met à jour l'état de la **Centrale**, calculé
+à partir de l'état de ses secteurs, dans cet ordre :
+
+| Secteurs                                        | État de la Centrale |
+|-------------------------------------------------|---------------------|
+| au moins un secteur *Déclenché*                 | Déclenché           |
+| tous les secteurs en *Armé nuit*                | Armé nuit           |
+| tous les secteurs en *Armé* ou *Armé nuit*      | Armé                |
+| tous les secteurs *Désarmés*                    | Désarmé             |
+| secteurs armés et désarmés                      | Armé partiel        |
+
+Seuls les secteurs déjà connus du plugin, et ayant déjà reçu un état, sont pris en
+compte. L'équipement Centrale n'est créé qu'à la réception d'un événement sans secteur
+(ou en secteur 0) ; tant qu'il n'existe pas, seul l'état des secteurs est disponible.
 
 ## Code, Description et Type
 
@@ -162,29 +183,33 @@ donnent la signification, issue de la librairie et donc en anglais. Par exemple 
 La commande **Code** étant historisée, elle permet de déclencher un scénario sur un
 événement précis (par exemple `BA` pour une intrusion).
 
-## Concerne et Adresse
+## Message et Type de message
 
-**Adresse** est la valeur qui suit le code dans le message SIA. Sa signification dépend
-du code, et c'est la commande **Concerne** qui l'indique :
+**Message** est la valeur qui suit le code dans la trame SIA. Sa signification dépend
+du code, et c'est la commande **Type de message** qui l'indique :
 
 - *Zone ou point*, *N° de zone* : numéro du détecteur (intrusion, sabotage, batterie
   faible...) ;
 - *N° d'utilisateur* : numéro de l'utilisateur, du badge ou de la télécommande
   (armement, désarmement...) ;
 - *N° de secteur* : numéro du secteur concerné (armement partiel...) ;
-- *Non utilisé* : l'adresse n'a pas de signification (test périodique...).
+- *Non utilisé* : le message n'a pas de signification (test périodique...).
 
-L'adresse est reprise telle qu'elle est envoyée par la centrale (par exemple `0005`).
+Le message est repris tel qu'il est envoyé par la centrale (par exemple `0005`).
 Certaines centrales y ajoutent un libellé, qui apparaît alors à la suite du numéro
 (par exemple `0642^Interieur Garage Telecommande^`).
 
 ## Exemples
 
-| Message reçu                  | Équipement            | État      | Code | Concerne          | Adresse |
+| Trame reçue                   | Équipement            | État      | Code | Type de message   | Message |
 |-------------------------------|-----------------------|-----------|------|-------------------|---------|
 | `#ABCDEF\|Nri0/RP0000`        | Centrale ABCDEF       | inchangé  | RP   | Non utilisé       | 0000    |
 | `#ABCDEF\|Nri1/CL501`         | Secteur 1 (ABCDEF)    | Armé      | CL   | N° d'utilisateur  | 501     |
+|                               | Centrale ABCDEF       | Armé      | inchangé | inchangé      | inchangé |
+| `#ABCDEF\|Nri2/OP502`         | Secteur 2 (ABCDEF)    | Désarmé   | OP   | N° d'utilisateur  | 502     |
+|                               | Centrale ABCDEF       | Armé partiel | inchangé | inchangé   | inchangé |
 | `#ABCDEF\|Nri1/BA005`         | Secteur 1 (ABCDEF)    | Déclenché | BA   | Zone ou point     | 005     |
+|                               | Centrale ABCDEF       | Déclenché | inchangé | inchangé      | inchangé |
 
 # Changelog
 

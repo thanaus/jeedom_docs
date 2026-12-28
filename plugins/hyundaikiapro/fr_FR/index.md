@@ -188,11 +188,10 @@ En plus des commandes communes :
 | Carburant bas             | Info             |       | 1 si le niveau de carburant est bas                  |
 | En charge                 | Info             |       | 1 si la charge est en cours                          |
 | Branché                   | Info             |       | Câble de charge branché                              |
-| Branché sur               | Info             |       | Non branché, Charge rapide (DC) ou Prise domestique / AC (selon le protocole, voir ci-dessous) |
+| Branché sur               | Info             |       | Non branché ou Prise domestique / AC (selon le protocole, voir ci-dessous) |
 | Temps de charge restant   | Info             | min   | Durée estimée de la charge en cours                  |
 | Temps de charge sur prise domestique | Info  | min   | Durée estimée d'une charge sur prise domestique      |
 | Temps de charge sur borne | Info             | min   | Durée estimée d'une charge sur borne AC              |
-| Temps de charge rapide    | Info             | min   | Durée estimée d'une charge rapide DC                 |
 | Début heures creuses      | Info             |       | Heure de début des heures creuses                    |
 | Fin heures creuses        | Info             |       | Heure de fin des heures creuses                      |
 | Charge programmée         | Info             |       | 1 si la charge programmée est activée                |

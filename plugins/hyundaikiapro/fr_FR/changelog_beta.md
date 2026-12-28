@@ -11,6 +11,9 @@ description: Changelog beta du plugin Hyundai - Kia Connect Pro
 >
 >S'il n'y a pas d'information sur la mise à jour, c'est que celle-ci concerne uniquement de la mise à jour de documentation, de traduction ou de texte.
 
+## 27-12-2026
+- PHEV : suppression de la commande Temps de charge rapide (pas de charge rapide DC sur ces véhicules)
+
 ## 26-12-2026
 - Commandes propres à un modèle de véhicule, en plus de celles de sa motorisation
 - Hyundai Tucson : état des fenêtres et commandes pour fermer, ouvrir ou entrouvrir les fenêtres
